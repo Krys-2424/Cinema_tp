@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!--
+╔══════════════════════════════════════════════════════════════╗
+║  CinéVault — Version statique (HTML pur, 0 serveur requis)  ║
+║                                                              ║
+║  ÉTAPE 1 — Créer la base de données (GRATUIT, 2 min)        ║
+║  ┌─────────────────────────────────────────────────────────┐ ║
+║  │ 1. Va sur https://supabase.com → "Start your project"  │ ║
+║  │ 2. Crée un compte gratuit                              │ ║
+║  │ 3. New Project → donne un nom → choisis "Europe West"  │ ║
+║  │ 4. Dans l'éditeur SQL, colle et exécute cette requête: │ ║
+║  │                                                         │ ║
+║  │  CREATE TABLE ratings (                                 │ ║
+║  │    movie_id TEXT PRIMARY KEY,                           │ ║
+║  │    total    FLOAT DEFAULT 0,                            │ ║
+║  │    count    INT   DEFAULT 0                             │ ║
+║  │  );                                                     │ ║
+║  │  ALTER TABLE ratings ENABLE ROW LEVEL SECURITY;         │ ║
+║  │  CREATE POLICY "public read"  ON ratings FOR SELECT     │ ║
+║  │    USING (true);                                        │ ║
+║  │  CREATE POLICY "public write" ON ratings FOR ALL        │ ║
+║  │    USING (true) WITH CHECK (true);                      │ ║
+║  │                                                         │ ║
+║  │ 5. Settings → API → copie :                            │ ║
+║  │    - Project URL  → remplace SUPABASE_URL ci-dessous   │ ║
+║  │    - anon public  → remplace SUPABASE_KEY ci-dessous   │ ║
+║  └─────────────────────────────────────────────────────────┘ ║
+║                                                              ║
+║  ÉTAPE 2 — Héberger gratuitement (1 min)                     ║
+║  ┌─────────────────────────────────────────────────────────┐ ║
+║  │ 1. Va sur https://app.netlify.com/drop                  │ ║
+║  │ 2. Glisse-dépose ce fichier HTML dans la zone           │ ║
+║  │ 3. Tu obtiens une URL publique instantanément !         │ ║
+║  └─────────────────────────────────────────────────────────┘ ║
+╚══════════════════════════════════════════════════════════════╝
+-->
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CinéVault — Recommandations de Films</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;0,700;1,300;1,600&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080810;--bg2:#0f0f1a;--bg3:#161625;--card:#12121e;--gold:#c8a84b;--gold2:#e8c97a;--red:#e05252;--white:#f0ede6;--grey:#8a8a9a;--border:rgba(200,168,75,.18);--radius:12px;--ff-head:'Cormorant Garamond',Georgia,serif;--ff-body:'Barlow',sans-serif;--shadow:0 20px 60px rgba(0,0,0,.7)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--white);font-family:var(--ff-body);font-size:15px;line-height:1.65;min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}button{cursor:pointer;border:none;background:none;font-family:var(--ff-body)}img{display:block}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:.5}
+header{position:relative;padding:60px 40px 50px;text-align:center;overflow:hidden}
+header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -20%,rgba(200,168,75,.12) 0%,transparent 70%);pointer-events:none}
+.filmstrip{display:flex;justify-content:center;margin-bottom:30px;opacity:.35}
+.filmstrip-hole{width:20px;height:14px;border:2px solid var(--gold);border-radius:3px;margin:0 4px}
+.site-logo{font-family:var(--ff-head);font-size:clamp(48px,8vw,96px);font-weight:700;letter-spacing:-.01em;line-height:1;background:linear-gradient(135deg,var(--gold2) 0%,var(--gold) 50%,#a07830 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+.site-tagline{font-weight:300;font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--grey)}
+.gold-line{width:80px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:24px auto}
+/* Setup banner */
+.setup-banner{background:linear-gradient(135deg,rgba(200,168,75,.15),rgba(200,168,75,.05));border:1px solid var(--border);border-radius:12px;padding:16px 24px;margin:0 40px 24px;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--gold)}
+.setup-banner svg{flex-shrink:0}
+.setup-banner a{color:var(--gold2);text-decoration:underline;font-weight:600}
+.setup-banner.hidden{display:none}
+/* Stats */
+.stats-bar{display:flex;gap:30px;padding:14px 40px;justify-content:center;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.04);margin-bottom:6px}
+.stat-item{text-align:center}.stat-num{font-family:var(--ff-head);font-size:22px;font-weight:700;color:var(--gold)}.stat-label{font-size:11px;color:var(--grey);letter-spacing:.1em;text-transform:uppercase}
+/* Search */
+.search-wrap{display:flex;justify-content:center;padding:20px 40px 8px}
+.search-input{width:100%;max-width:520px;padding:12px 20px 12px 44px;background:var(--bg3);border:1px solid rgba(255,255,255,.07);border-radius:50px;color:var(--white);font-family:var(--ff-body);font-size:14px;outline:none;transition:border-color .25s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z' stroke='%238a8a9a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:16px center}
+.search-input:focus{border-color:var(--gold)}.search-input::placeholder{color:var(--grey)}
+/* Filters */
+.filters-wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:16px 40px 36px}
+.filter-btn{padding:7px 18px;border-radius:50px;border:1px solid var(--border);background:var(--bg3);color:var(--grey);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;transition:all .25s}
+.filter-btn:hover{border-color:var(--gold);color:var(--gold)}.filter-btn.active{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:600}
+.section-count{font-size:12px;color:var(--grey);padding:0 40px 16px;text-align:right;opacity:.7}
+/* Grid */
+.movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px;padding:0 40px 60px;max-width:1700px;margin:0 auto}
+.no-results{text-align:center;padding:60px 20px;color:var(--grey);font-size:15px;grid-column:1/-1}
+/* Card */
+.movie-card{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--card);border:1px solid rgba(255,255,255,.05);cursor:pointer;transition:transform .3s ease,box-shadow .3s ease,border-color .3s;animation:fadeInUp .45s ease both}
+.movie-card:hover{transform:translateY(-8px) scale(1.015);box-shadow:var(--shadow),0 0 0 1px var(--border);border-color:var(--border)}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.card-poster{position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;background:linear-gradient(160deg,#1a1a2e 0%,#0d0d1a 100%)}
+.card-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease,filter .4s,opacity .4s;opacity:0}
+.card-poster img.loaded{opacity:1}
+.poster-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;pointer-events:none}
+.poster-ph-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,#141428 0%,#1e1e38 50%,#141428 100%);background-size:200% 100%;animation:shimmer 1.8s infinite linear}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.poster-ph-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .5s .5s}
+.poster-ph-inner.show{opacity:1}
+.ph-icon{opacity:.25}.ph-title{font-family:var(--ff-head);font-size:14px;font-weight:600;color:rgba(240,237,230,.55);line-height:1.3}.ph-year{font-size:10px;color:var(--grey)}
+.movie-card:hover .card-poster img.loaded{transform:scale(1.06);filter:brightness(.75)}
+.card-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,8,16,.95) 0%,rgba(8,8,16,.3) 45%,transparent 70%);display:flex;flex-direction:column;justify-content:flex-end;padding:14px;opacity:0;transition:opacity .3s;z-index:2}
+.movie-card:hover .card-overlay{opacity:1}
+.card-play-btn{width:44px;height:44px;background:rgba(200,168,75,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;align-self:center;margin-bottom:12px;box-shadow:0 4px 20px rgba(200,168,75,.4);transition:transform .2s,background .2s}
+.card-play-btn:hover{transform:scale(1.1);background:var(--gold2)}.card-play-btn svg{margin-left:3px}
+.card-mini-synopsis{font-size:11px;color:rgba(240,237,230,.8);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.badge-classic{position:absolute;top:10px;right:10px;background:linear-gradient(135deg,var(--gold) 0%,#a07830 100%);color:var(--bg);font-size:8px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;padding:3px 8px;border-radius:4px;z-index:3}
+.badge-genre{position:absolute;top:10px;left:10px;background:rgba(8,8,16,.75);backdrop-filter:blur(8px);color:var(--grey);font-size:8px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;border:1px solid rgba(255,255,255,.1);z-index:3}
+.badge-studio{position:absolute;bottom:10px;right:10px;font-size:8px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;z-index:3}
+.badge-studio.ghibli{background:rgba(71,133,87,.85);color:#b8f0c4}
+.badge-studio.pixar{background:rgba(58,90,170,.85);color:#b8cbff}
+.badge-studio.disney{background:rgba(10,60,140,.85);color:#b0d4ff}
+.badge-studio.dreamworks{background:rgba(140,90,10,.85);color:#ffe4b0}
+.badge-studio.spielberg{background:rgba(130,30,30,.85);color:#ffc0c0}
+.badge-studio.tarantino{background:rgba(80,10,10,.85);color:#ffaaaa}
+.badge-studio.france{background:rgba(0,50,120,.85);color:#aac8ff}
+.card-info{padding:12px 14px 14px}
+.card-title{font-family:var(--ff-head);font-size:16px;font-weight:600;line-height:1.25;margin-bottom:3px;color:var(--white)}
+.card-meta{font-size:11px;color:var(--grey);letter-spacing:.04em;margin-bottom:8px}
+.card-rating{display:flex;align-items:center;gap:8px}
+.rating-stars-display{display:flex;gap:2px}
+.star-dot{width:5px;height:5px;border-radius:50%;background:var(--bg3)}.star-dot.filled{background:var(--gold)}
+.rating-text{font-size:11px;color:var(--grey)}.rating-score{font-family:var(--ff-head);font-size:15px;font-weight:600;color:var(--gold)}
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .35s}
+.modal-backdrop.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:18px;width:100%;max-width:920px;max-height:90vh;overflow-y:auto;position:relative;transform:translateY(30px) scale(.97);transition:transform .35s ease;box-shadow:0 40px 100px rgba(0,0,0,.8)}
+.modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+.modal-close{position:sticky;top:16px;float:right;margin:16px 16px 0 0;width:36px;height:36px;background:rgba(255,255,255,.08);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--grey);font-size:18px;transition:background .2s,color .2s;z-index:10}
+.modal-close:hover{background:var(--red);color:#fff}
+.modal-body{display:grid;grid-template-columns:230px 1fr;gap:0;clear:both}
+.modal-poster-wrap{width:230px;flex-shrink:0;border-radius:0 0 0 18px;overflow:hidden;min-height:345px;background:linear-gradient(160deg,#1a1a2e 0%,#0d0d1a 100%);position:relative}
+.modal-poster-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;min-height:345px;opacity:0;transition:opacity .4s;z-index:1}
+.modal-poster-wrap img.loaded{opacity:1}
+.modal-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+.modal-ph-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,#141428 0%,#1e1e38 50%,#141428 100%);background-size:200% 100%;animation:shimmer 1.8s infinite linear}
+.modal-ph-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity .5s .3s}
+.modal-ph-inner.show{opacity:1}
+.modal-ph-inner svg{opacity:.25}.modal-ph-title{font-family:var(--ff-head);font-size:18px;font-weight:600;color:var(--white);line-height:1.3;margin-top:8px}
+.modal-content{padding:32px 32px 32px 28px}
+.modal-genre-badge{font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.modal-studio-tag{display:none;font-size:10px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;padding:3px 10px;border-radius:4px;margin-bottom:12px}
+.modal-studio-tag.ghibli{background:rgba(71,133,87,.2);color:#6dcc82;border:1px solid rgba(71,133,87,.3)}
+.modal-studio-tag.pixar{background:rgba(58,90,170,.2);color:#7aa0ff;border:1px solid rgba(58,90,170,.3)}
+.modal-studio-tag.disney{background:rgba(10,60,140,.2);color:#6aabff;border:1px solid rgba(10,60,140,.3)}
+.modal-studio-tag.dreamworks{background:rgba(140,90,10,.2);color:#ffb84d;border:1px solid rgba(140,90,10,.3)}
+.modal-studio-tag.spielberg{background:rgba(130,30,30,.2);color:#ff8a8a;border:1px solid rgba(130,30,30,.3)}
+.modal-studio-tag.tarantino{background:rgba(80,10,10,.2);color:#ff6060;border:1px solid rgba(80,10,10,.3)}
+.modal-studio-tag.france{background:rgba(0,50,120,.2);color:#7ab0ff;border:1px solid rgba(0,50,120,.3)}
+.modal-title{font-family:var(--ff-head);font-size:clamp(22px,4vw,34px);font-weight:700;line-height:1.1;margin-bottom:6px}
+.modal-meta{color:var(--grey);font-size:13px;letter-spacing:.04em;margin-bottom:18px}
+.divider{height:1px;background:linear-gradient(90deg,var(--border),transparent);margin:18px 0}
+.synopsis-label{font-size:10px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--grey);margin-bottom:10px}
+.synopsis-text{font-size:14px;color:rgba(240,237,230,.85);line-height:1.75}
+.trailer-section{margin-top:22px}
+.trailer-toggle{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;background:linear-gradient(135deg,rgba(200,168,75,.15),rgba(200,168,75,.05));border:1px solid var(--border);border-radius:8px;color:var(--gold);font-size:13px;font-weight:500;letter-spacing:.06em;transition:all .25s;margin-bottom:14px}
+.trailer-toggle:hover{background:rgba(200,168,75,.2);border-color:var(--gold)}
+.trailer-embed{display:none;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.trailer-embed.visible{display:block}.trailer-embed iframe{width:100%;height:100%;border:0;display:block}
+.rating-section{margin-top:22px}
+.rating-section-label{font-size:10px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--grey);margin-bottom:12px}
+.community-score{display:flex;align-items:baseline;gap:8px;margin-bottom:16px}
+.community-score .big-score{font-family:var(--ff-head);font-size:40px;font-weight:700;color:var(--gold);line-height:1}
+.community-score .score-sub{font-size:13px;color:var(--grey)}
+.vote-count{font-size:12px;color:var(--grey);margin-bottom:16px}
+.rate-label{font-size:12px;color:var(--grey);margin-bottom:10px}
+.rating-buttons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.rate-btn{width:40px;height:40px;border-radius:8px;background:var(--bg3);border:1px solid rgba(255,255,255,.08);color:var(--white);font-family:var(--ff-head);font-size:16px;font-weight:600;transition:all .2s}
+.rate-btn:hover{background:rgba(200,168,75,.2);border-color:var(--gold);color:var(--gold)}.rate-btn.selected{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.submit-rating{padding:10px 28px;background:linear-gradient(135deg,var(--gold) 0%,#a07830 100%);border-radius:8px;color:var(--bg);font-size:13px;font-weight:600;letter-spacing:.06em;transition:all .25s;opacity:0;pointer-events:none}
+.submit-rating.ready{opacity:1;pointer-events:all}.submit-rating:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(200,168,75,.35)}
+.rating-confirm{display:none;align-items:center;gap:8px;font-size:13px;color:#6bcb77;margin-top:10px}.rating-confirm.show{display:flex}
+.no-db-msg{font-size:12px;color:var(--grey);font-style:italic;margin-top:8px}
+footer{text-align:center;padding:40px;color:var(--grey);font-size:12px;letter-spacing:.12em;border-top:1px solid rgba(255,255,255,.04)}footer span{color:var(--gold)}
+@media(max-width:720px){
+  header{padding:40px 20px 30px}
+  .movies-grid{padding:0 14px 50px;gap:14px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+  .filters-wrap,.search-wrap,.stats-bar,.setup-banner{padding-left:14px;padding-right:14px}
+  .modal-body{grid-template-columns:1fr}.modal-poster-wrap{width:100%;min-height:200px;border-radius:0}
+  .modal-content{padding:18px}
+}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="filmstrip">
+    <div class="filmstrip-hole"></div><div class="filmstrip-hole"></div><div class="filmstrip-hole"></div>
+    <div class="filmstrip-hole"></div><div class="filmstrip-hole"></div><div class="filmstrip-hole"></div>
+    <div class="filmstrip-hole"></div><div class="filmstrip-hole"></div><div class="filmstrip-hole"></div>
+    <div class="filmstrip-hole"></div><div class="filmstrip-hole"></div><div class="filmstrip-hole"></div>
+    <div class="filmstrip-hole"></div><div class="filmstrip-hole"></div><div class="filmstrip-hole"></div>
+    <div class="filmstrip-hole"></div>
+  </div>
+  <h1 class="site-logo">CinéVault</h1>
+  <div class="gold-line"></div>
+  <p class="site-tagline">Les films qui ont marqué l'histoire du cinéma</p>
+</header>
+
+<!-- Bandeau de configuration (disparaît si Supabase configuré) -->
+<div class="setup-banner" id="setupBanner">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+  <span>⚙️ Pour activer les <strong>notes communautaires</strong>, connecte Supabase : lis les instructions dans le code source. Héberge gratuitement sur <a href="https://app.netlify.com/drop" target="_blank">Netlify Drop</a> !</span>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Films</div></div>
+  <div class="stat-item"><div class="stat-num" id="statVotes">0</div><div class="stat-label">Votes</div></div>
+  <div class="stat-item"><div class="stat-num" id="statBest">—</div><div class="stat-label">Mieux noté</div></div>
+</div>
+
+<div class="search-wrap">
+  <input class="search-input" type="text" id="searchInput" placeholder="Titre, réalisateur, studio, année, genre…"/>
+</div>
+
+<div class="filters-wrap">
+  <button class="filter-btn active" data-filter="all">Tous</button>
+  <button class="filter-btn" data-filter="ghibli">🌿 Ghibli</button>
+  <button class="filter-btn" data-filter="pixar">✨ Pixar</button>
+  <button class="filter-btn" data-filter="disney">🏰 Disney</button>
+  <button class="filter-btn" data-filter="dreamworks">🌙 DreamWorks</button>
+  <button class="filter-btn" data-filter="spielberg">🎬 Spielberg</button>
+  <button class="filter-btn" data-filter="tarantino">🩸 Tarantino</button>
+  <button class="filter-btn" data-filter="france">🇫🇷 Cinéma FR</button>
+  <button class="filter-btn" data-filter="classique">Classiques</button>
+  <button class="filter-btn" data-filter="animation">Animation</button>
+  <button class="filter-btn" data-filter="sci-fi">Sci-Fi</button>
+  <button class="filter-btn" data-filter="thriller">Thriller</button>
+  <button class="filter-btn" data-filter="drame">Drame</button>
+  <button class="filter-btn" data-filter="crime">Crime</button>
+  <button class="filter-btn" data-filter="aventure">Aventure</button>
+</div>
+<p class="section-count" id="sectionLabel">0 films</p>
+<div class="movies-grid" id="moviesGrid"></div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-body">
+      <div class="modal-poster-wrap">
+        <div class="modal-ph">
+          <div class="modal-ph-shimmer"></div>
+          <div class="modal-ph-inner" id="modalPhInner">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="var(--gold)"><path d="M18 4H6C4.9 4 4 4.9 4 6v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM6 6h12v8l-3.5-3.5-2.5 2.5L9.5 10.5 6 14V6z"/></svg>
+            <div class="modal-ph-title" id="mpfTitle"></div>
+          </div>
+        </div>
+        <img id="modalPoster" src="" alt=""/>
+      </div>
+      <div class="modal-content">
+        <p class="modal-genre-badge" id="modalGenre"></p>
+        <div id="modalStudioTag" class="modal-studio-tag"></div>
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <p class="modal-meta" id="modalMeta"></p>
+        <div class="divider"></div>
+        <p class="synopsis-label">Synopsis</p>
+        <p class="synopsis-text" id="modalSynopsis"></p>
+        <div class="trailer-section">
+          <button class="trailer-toggle" id="trailerToggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Voir la bande-annonce
+          </button>
+          <div class="trailer-embed" id="trailerEmbed">
+            <iframe id="trailerFrame" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="rating-section">
+          <p class="rating-section-label">Note communautaire</p>
+          <div class="community-score">
+            <span class="big-score" id="bigScore">—</span>
+            <span class="score-sub">/ 10</span>
+          </div>
+          <p class="vote-count" id="voteCount">Aucun vote pour l'instant</p>
+          <p class="rate-label">Donner votre note :</p>
+          <div class="rating-buttons" id="ratingButtons"></div>
+          <button class="submit-rating" id="submitRating">Valider ma note</button>
+          <div class="rating-confirm" id="ratingConfirm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Votre note a bien été enregistrée !
+          </div>
+          <p class="no-db-msg" id="noDbMsg"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="gold-line" style="margin-bottom:20px"></div>
+  <p>© 2025 <span>CinéVault</span> — Affiches fournies par TMDB. Toutes marques déposées appartiennent à leurs ayants droit.</p>
+</footer>
+
+<script>
+// ============================================================
+//  ⚙️  CONFIGURATION SUPABASE
+//  Remplace ces deux valeurs avec les tiennes (supabase.com)
+// ============================================================
+const SUPABASE_URL = 'https://cktyjdxsunkxfctufiqd.supabase.co';      // ex: https://xxxx.supabase.co
+const SUPABASE_KEY = 'cktyjdxsunkxfctufiqd'; // clé "anon public"
+
+const DB_READY = SUPABASE_URL !== 'https://cktyjdxsunkxfctufiqd.supabase.co' && SUPABASE_KEY !== 'cktyjdxsunkxfctufiqd';
+if (DB_READY) document.getElementById('setupBanner').classList.add('hidden');
+
+// ============================================================
+//  API SUPABASE — lecture / écriture des notes
+// ============================================================
+async function dbGetRatings() {
+  if (!DB_READY) return {};
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/ratings?select=movie_id,total,count`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    const rows = await r.json();
+    const out = {};
+    for (const row of rows) {
+      if (row.count > 0) out[row.movie_id] = { average: Math.round(row.total / row.count * 10) / 10, count: row.count };
+    }
+    return out;
+  } catch(e) { return {}; }
+}
+
+async function dbUpsertRating(movieId, newScore) {
+  if (!DB_READY) return null;
+  try {
+    // Upsert : si la ligne existe, ajoute au total ; sinon crée
+    const getR = await fetch(`${SUPABASE_URL}/rest/v1/ratings?movie_id=eq.${movieId}&select=total,count`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    const rows = await getR.json();
+    let total = newScore, count = 1;
+    if (rows.length > 0) { total = rows[0].total + newScore; count = rows[0].count + 1; }
+
+    const upR = await fetch(`${SUPABASE_URL}/rest/v1/ratings`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ movie_id: movieId, total, count })
+    });
+    if (upR.ok) return { average: Math.round(total / count * 10) / 10, count };
+  } catch(e) {}
+  return null;
+}
+
+// ============================================================
+//  POSTERS TMDB — 3 URLs par film
+// ============================================================
+const BASE = 'https://image.tmdb.org/t/p/';
+const P = {
+  spirited:    ['/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg','/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg','/mQBAdaEcwXhkPLNVqaR5gFGFNrJ.jpg'],
+  totoro:      ['/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg','/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg','/sedvHSBCFLHiqk5Fl9uf4eVbk8i.jpg'],
+  mononoke:    ['/jHa6yLpRKr6SBJ3C48fKRKOSI9a.jpg','/jHa6yLpRKr6SBJ3C48fKRKOSI9a.jpg','/4yFG6cSPaCaPhyJ1vtGOiMV7q7M.jpg'],
+  howl:        ['/TkTP5VPDHl7yY7xt94N0IFy5pN.jpg', '/TkTP5VPDHl7yY7xt94N0IFy5pN.jpg', '/npHNjldbeTHdKKw28bJKs7lzqzj.jpg'],
+  kiki:        ['/dL11DBPcRhWWnJcFXl9A07MrqTK.jpg','/jeWOTEVolpzRbwFoFAQNa2V4rpu.jpg','/dL11DBPcRhWWnJcFXl9A07MrqTK.jpg'],
+  toystory:    ['/uXDfjJbdP4ijW5hWSBrPl9KBXwH.jpg','/agy8DheVu5zpQFbXfAdvYivF2FU.jpg','/sDb9x6FqQkCzFBpgr38MbNxPjMD.jpg'],
+  walle:       ['/hbhFnRzzg6ZDmm8YAmxBnQpQIPh.jpg','/hbhFnRzzg6ZDmm8YAmxBnQpQIPh.jpg','/hbhFnRzzg6ZDmm8YAmxBnQpQIPh.jpg'],
+  coco:        ['/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg','/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg','/94y6Z0gE3FDRqNKWFyTBGjKbvFR.jpg'],
+  up:          ['/4cDFJr4HnXN5AdPw4AKrmLlMWdO.jpg','/4cDFJr4HnXN5AdPw4AKrmLlMWdO.jpg','/4cDFJr4HnXN5AdPw4AKrmLlMWdO.jpg'],
+  ratatouille: ['/npHNjldbeTHdKKw28bJKs7lzqzj.jpg','/npHNjldbeTHdKKw28bJKs7lzqzj.jpg','/uR8skzFM5HqCQpBVhGJQzRGhbkV.jpg'],
+  lionking:    ['/2bXbqYdUdNVa8VIWXVfclP2ICtT.jpg','/sIBHNFZLkzSLjqZiXl6tQdTWGxr.jpg','/2bXbqYdUdNVa8VIWXVfclP2ICtT.jpg'],
+  beauty:      ['/tBiUJdyne3YqBl1rBiAJnKyym6B.jpg','/tBiUJdyne3YqBl1rBiAJnKyym6B.jpg','/5RLD0XkrY7Tpg3uXrpSQzSBPiez.jpg'],
+  aladdin:     ['/eLnHCsHE7CjadOJiWDhFvVvhbkf.jpg','/eLnHCsHE7CjadOJiWDhFvVvhbkf.jpg','/x1xIXCFBRNPpLkAsFCLv6b29gdJ.jpg'],
+  mulan:       ['/tuQ9FCSnl4OGR8mHsBPkliG8pj.jpg', '/hCYxqFHHDLiBMf3SLM9Ay2pHM7Z.jpg','/tuQ9FCSnl4OGR8mHsBPkliG8pj.jpg'],
+  frozen:      ['/kgwjIb2JDHRhNk13lmSxiClFjVk.jpg','/kgwjIb2JDHRhNk13lmSxiClFjVk.jpg','/7jAFLCFqqoJBsQqNRm3yN5NDhEy.jpg'],
+  zootopia:    ['/sM33SANp9znj5NqE4xJDNLXRdoq.jpg','/sM33SANp9znj5NqE4xJDNLXRdoq.jpg','/aLmqFBpSTMvkn0cPGHd8RJQMGWM.jpg'],
+  moana:       ['/4ynQYtSEuU5hyipcGkfD4eLg1YL.jpg','/4ynQYtSEuU5hyipcGkfD4eLg1YL.jpg','/wTHPWHEqfzAuHNXjqFxoVFBnUmU.jpg'],
+  shrek:       ['/iB64vpL3dIObXdN4GtIBra3dJZ7.jpg','/iB64vpL3dIObXdN4GtIBra3dJZ7.jpg','/xMKGDt0Y5kCBe2QHBN2yS2lR5aH.jpg'],
+  kungfu:      ['/wWt4gADEOSMfB5RFFN3FIQH6SiE.jpg','/wWt4gADEOSMfB5RFFN3FIQH6SiE.jpg','/tQkigP2fItdzJWvtIhBvHxgs5yE.jpg'],
+  prince:      ['/hFGgjpOBDVZa0U9TkKuoQFZRuKZ.jpg','/hFGgjpOBDVZa0U9TkKuoQFZRuKZ.jpg','/edRtygNjRYXLkb7DNJVJzUBkQg4.jpg'],
+  httyd:       ['/ygGmAO60T8dsOuChKHJHRfNMVqI.jpg','/ygGmAO60T8dsOuChKHJHRfNMVqI.jpg','/pTj2sJlP6fH0mFJIiJJRLrqVMjT.jpg'],
+  madagascar:  ['/1RuMq0bxrFLYl3kHCb1kBr0pFiL.jpg','/1RuMq0bxrFLYl3kHCb1kBr0pFiL.jpg','/8xXnpZY9Yfz2rkFVtdvkuBa9xPK.jpg'],
+  spirit:      ['/5eMnEFsS3mGbBl8LBBQmIqtPXoJ.jpg','/5eMnEFsS3mGbBl8LBBQmIqtPXoJ.jpg','/5eMnEFsS3mGbBl8LBBQmIqtPXoJ.jpg'],
+  jaws:        ['/lxM6kqilAdpdhqUl2biYp5frUxE.jpg','/lxM6kqilAdpdhqUl2biYp5frUxE.jpg','/lxM6kqilAdpdhqUl2biYp5frUxE.jpg'],
+  indiana:     ['/ceG9VzoRAVGwivFU403Wc3AHRys.jpg','/ceG9VzoRAVGwivFU403Wc3AHRys.jpg','/ceG9VzoRAVGwivFU403Wc3AHRys.jpg'],
+  et:          ['/an0nD6uq6byfxXCfk6lQBzdL2J1.jpg','/an0nD6uq6byfxXCfk6lQBzdL2J1.jpg','/an0nD6uq6byfxXCfk6lQBzdL2J1.jpg'],
+  jurassic:    ['/oU7Oq2kFAAlGqbU4VoAE36g4hoI.jpg','/oU7Oq2kFAAlGqbU4VoAE36g4hoI.jpg','/9i3plLl89DHMz7mahksDaAo6cvf.jpg'],
+  ryan:        ['/uqx37cS8cpHg8U35f9U5IBlrCV3.jpg','/uqx37cS8cpHg8U35f9U5IBlrCV3.jpg','/uqx37cS8cpHg8U35f9U5IBlrCV3.jpg'],
+  schindler:   ['/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg','/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg','/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg'],
+  pulpfiction: ['/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg','/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg','/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg'],
+  killbill:    ['/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg','/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg','/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg'],
+  basterds:    ['/7sfbEnaARXDDhKm0CZ7D7uc2sbo.jpg','/7sfbEnaARXDDhKm0CZ7D7uc2sbo.jpg','/7sfbEnaARXDDhKm0CZ7D7uc2sbo.jpg'],
+  django:      ['/7oWY8VDWW7thTzWh3OKYRkWcKhp.jpg','/7oWY8VDWW7thTzWh3OKYRkWcKhp.jpg','/pqgqT8bFBv1MgcKCOJiRW11bHCl.jpg'],
+  hateful8:    ['/tPBuss7C7KRCtlXOKbybFHqkSf5.jpg','/tPBuss7C7KRCtlXOKbybFHqkSf5.jpg','/tPBuss7C7KRCtlXOKbybFHqkSf5.jpg'],
+  amelie:      ['/nJSiDC3DZDJzPBXASBDHxKiHNHb.jpg','/iPH7aRLJYmJP3z5cHaZYvBIaMty.jpg','/nJSiDC3DZDJzPBXASBDHxKiHNHb.jpg'],
+  azur:        ['/pFlaoHTZeyNkG83vxsAJiGzfSsa.jpg','/9O7gLzmreU0nGkIB6K3BsJbzvNv.jpg','/a97SjHNypTGOsrb29oIirlzAMNS.jpg'],
+  godfather:   ['/3bhkrj58Vtu7enYsLeTh4NH8zi.jpg','/3bhkrj58Vtu7enYsLeTh4NH8zi.jpg','/3bhkrj58Vtu7enYsLeTh4NH8zi.jpg'],
+  psycho:      ['/yz4QVqPx3h821jf0gJbPLHPDMqF.jpg','/a5ClPCHYFsQtXn8ULiO3dLIWq7V.jpg','/yz4QVqPx3h821jf0gJbPLHPDMqF.jpg'],
+  odyssey:     ['/ve72VxNqjIqd6XF7PBKTLQRSMgM.jpg','/hSloan8xHx9FWm1gNVm29Bg7NJv.jpg','/ve72VxNqjIqd6XF7PBKTLQRSMgM.jpg'],
+  casablanca:  ['/5K7cOHoay2mZusSLezBOY0Qxh8a.jpg','/5K7cOHoay2mZusSLezBOY0Qxh8a.jpg','/5K7cOHoay2mZusSLezBOY0Qxh8a.jpg'],
+  inception:   ['/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg','/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg','/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg'],
+  darkknight:  ['/qJ2tW6WMUDux911r6m7haRef0WH.jpg','/qJ2tW6WMUDux911r6m7haRef0WH.jpg','/qJ2tW6WMUDux911r6m7haRef0WH.jpg'],
+  interstellar:['/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg','/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg','/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg'],
+  parasite:    ['/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg','/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg','/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg'],
+  goodfellas:  ['/aKuFiU82s5ISJpGZp7YkIr3kCUd.jpg','/aKuFiU82s5ISJpGZp7YkIr3kCUd.jpg','/aKuFiU82s5ISJpGZp7YkIr3kCUd.jpg'],
+  matrix:      ['/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg','/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg','/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg'],
+  bladerunner: ['/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg','/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg','/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg'],
+  alien:       ['/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg','/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg','/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg'],
+  amadeus:     ['/ffFrBBDpjjmjv9P1K6UpKbEq6jr.jpg','/ffFrBBDpjjmjv9P1K6UpKbEq6jr.jpg','/ffFrBBDpjjmjv9P1K6UpKbEq6jr.jpg'],
+  everywhere:  ['/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg','/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg','/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg'],
+  lotr:        ['/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg','/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg','/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg'],
+  fightclub:   ['/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg','/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg','/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg'],
+};
+
+function getPosterUrls(id){const paths=P[id];if(!paths)return[];const sizes=['w500','w342','w780'];return paths.map((p,i)=>BASE+sizes[i]+p);}
+function loadWithFallback(imgEl,phInner,id){
+  const urls=getPosterUrls(id);let idx=0;
+  function tryNext(){
+    if(idx>=urls.length){if(phInner)phInner.classList.add('show');return;}
+    const url=urls[idx++];
+    imgEl.onload=()=>{imgEl.classList.add('loaded');};
+    imgEl.onerror=()=>{setTimeout(tryNext,50);};
+    imgEl.src=url;
+  }
+  tryNext();
+}
+
+// ============================================================
+//  FILMS DATA
+// ============================================================
+const SL={ghibli:'Studio Ghibli',pixar:'Pixar',disney:'Disney',dreamworks:'DreamWorks',spielberg:'Steven Spielberg',tarantino:'Quentin Tarantino',france:'Cinéma Français'};
+const MOVIES=[
+{id:'spirited',studio:'ghibli',title:'Le Voyage de Chihiro',year:2001,director:'Hayao Miyazaki',duration:'2h 04min',genre:['animation','aventure','ghibli'],genreLabel:'Animation · Aventure',classic:false,trailer:'ByXuk9QqQkk',synopsis:'Chihiro, 10 ans, se retrouve piégée dans un monde fantastique peuplé de dieux et d\'esprits. Pour sauver ses parents transformés en cochons, elle doit travailler dans les thermes d\'une sorcière. Oscar du Meilleur Film d\'Animation 2003.',miniSynopsis:'Une fillette piégée dans un monde fantastique cherche à sauver ses parents.'},
+{id:'totoro',studio:'ghibli',title:'Mon Voisin Totoro',year:1988,director:'Hayao Miyazaki',duration:'1h 26min',genre:['animation','aventure','ghibli'],genreLabel:'Animation · Familial',classic:true,trailer:'92a7Hj0ijLs',synopsis:'Satsuki et Mei s\'installent à la campagne et rencontrent Totoro, un esprit de la forêt géant et bienveillant. L\'œuvre la plus tendre de Miyazaki.',miniSynopsis:'Deux sœurs se lient d\'amitié avec Totoro, esprit géant de la forêt.'},
+{id:'mononoke',studio:'ghibli',title:'Princesse Mononoké',year:1997,director:'Hayao Miyazaki',duration:'2h 14min',genre:['animation','aventure','drame','ghibli'],genreLabel:'Animation · Fantasy',classic:true,trailer:'4OiMsLSj3W4',synopsis:'Ashitaka se retrouve au cœur d\'une guerre entre les dieux de la forêt et les humains. Miyazaki signe une épopée sombre et ambivalente — l\'un des films les plus profonds de l\'animation mondiale.',miniSynopsis:'Un guerrier tente de réconcilier hommes et dieux de la forêt en guerre.'},
+{id:'howl',studio:'ghibli',title:'Le Château Ambulant',year:2004,director:'Hayao Miyazaki',duration:'1h 59min',genre:['animation','aventure','ghibli'],genreLabel:'Animation · Romance',classic:false,trailer:'iwROgK94zcM',synopsis:'Sophie, transformée en vieille femme par une sorcière, trouve refuge dans un château fantastique ambulant. Une ode baroque à l\'amour et au temps qui passe.',miniSynopsis:'Une jeune fille transformée en vieille femme trouve refuge dans un château magique.'},
+{id:'kiki',studio:'ghibli',title:'Kiki la Petite Sorcière',year:1989,director:'Hayao Miyazaki',duration:'1h 43min',genre:['animation','aventure','ghibli'],genreLabel:'Animation · Aventure',classic:true,trailer:'4bG17OcCiGY',synopsis:'Kiki, 13 ans, ouvre un service de livraison à balai dans une ville inconnue et découvre les joies et les doutes de l\'indépendance. Un conte doux sur la confiance en soi.',miniSynopsis:'Une jeune sorcière s\'installe seule en ville et ouvre un service de livraison à balai.'},
+{id:'toystory',studio:'pixar',title:'Toy Story',year:1995,director:'John Lasseter',duration:'1h 21min',genre:['animation','comedie','aventure','pixar'],genreLabel:'Animation · Comédie',classic:true,trailer:'KYz2wyBy3kc',synopsis:'Premier long métrage en images de synthèse. Woody se retrouve menacé par Buzz l\'Éclair. Une amitié irrésistible qui révolutionne l\'animation.',miniSynopsis:'Un cowboy jaloux doit s\'allier à son rival, l\'astronaute Buzz.'},
+{id:'walle',studio:'pixar',title:'WALL-E',year:2008,director:'Andrew Stanton',duration:'1h 38min',genre:['animation','sci-fi','aventure','pixar'],genreLabel:'Animation · Sci-Fi',classic:false,trailer:'alIq_wG9FNk',synopsis:'WALL-E, robot éboueur solitaire sur Terre abandonnée, tombe amoureux d\'EVE, sonde venue de l\'espace. Une romance poétique sur la solitude et l\'espoir.',miniSynopsis:'Un robot éboueur solitaire tombe amoureux d\'une sonde extraterrestre.'},
+{id:'coco',studio:'pixar',title:'Coco',year:2017,director:'Lee Unkrich',duration:'1h 45min',genre:['animation','aventure','comedie','pixar'],genreLabel:'Animation · Familial',classic:false,trailer:'xlnPHQ3TLX8',synopsis:'Miguel, 12 ans, se retrouve le Jour des Morts dans le monde des âmes. Un chef-d\'œuvre sur la mémoire, la famille et la passion musicale.',miniSynopsis:'Un enfant musicien se retrouve piégé dans le monde des morts.'},
+{id:'up',studio:'pixar',title:'Là-Haut',year:2009,director:'Pete Docter',duration:'1h 36min',genre:['animation','aventure','comedie','pixar'],genreLabel:'Animation · Aventure',classic:false,trailer:'pkqzFAF_X8E',synopsis:'Carl Fredricksen, veuf de 78 ans, s\'envole avec sa maison et des milliers de ballons. Les 10 premières minutes comptent parmi les séquences les plus déchirantes du cinéma.',miniSynopsis:'Un vieux veuf s\'envole en Amérique du Sud avec sa maison et un jeune scout.'},
+{id:'ratatouille',studio:'pixar',title:'Ratatouille',year:2007,director:'Brad Bird',duration:'1h 51min',genre:['animation','comedie','aventure','pixar'],genreLabel:'Animation · Comédie',classic:false,trailer:'2Sh5PC4BqIk',synopsis:'Remy, rat passionné de gastronomie, contrôle Linguini dans les cuisines du meilleur restaurant de Paris. Une déclaration d\'amour à la cuisine française.',miniSynopsis:'Un rat passionné de cuisine contrôle un apprenti cuisinier dans un grand restaurant parisien.'},
+{id:'lionking',studio:'disney',title:'Le Roi Lion',year:1994,director:'Roger Allers & Rob Minkoff',duration:'1h 28min',genre:['animation','aventure','drame','disney'],genreLabel:'Animation · Drame',classic:true,trailer:'4sj1MT05lAA',synopsis:'Simba voit son père assassiné par son oncle Scar et fuit. Inspiré de Hamlet, un sommet de l\'animation Disney avec la musique d\'Hans Zimmer.',miniSynopsis:'Un lionceau fuit après la mort de son père et doit un jour regagner son trône.'},
+{id:'beauty',studio:'disney',title:'La Belle et la Bête',year:1991,director:'Gary Trousdale & Kirk Wise',duration:'1h 24min',genre:['animation','comedie','drame','disney'],genreLabel:'Animation · Romance',classic:true,trailer:'tMfKCVJBqGU',synopsis:'Belle se retrouve prisonnière dans le château d\'une Bête. Premier film d\'animation nommé aux Oscars Meilleur Film. Une romance intemporelle.',miniSynopsis:'Une jeune femme découvre la bonté cachée derrière l\'apparence d\'une bête.'},
+{id:'aladdin',studio:'disney',title:'Aladdin',year:1992,director:'Ron Clements & John Musker',duration:'1h 30min',genre:['animation','comedie','aventure','disney'],genreLabel:'Animation · Aventure',classic:true,trailer:'ePcQicQQYio',synopsis:'Aladdin découvre une lampe magique contenant un Génie. Robin Williams illumine le film de sa voix légendaire.',miniSynopsis:'Un jeune voleur trouve une lampe magique et rêve de conquérir une princesse.'},
+{id:'mulan',studio:'disney',title:'Mulan',year:1998,director:'Tony Bancroft & Barry Cook',duration:'1h 28min',genre:['animation','aventure','drame','disney'],genreLabel:'Animation · Action',classic:true,trailer:'1WmG7-yqnBU',synopsis:'Mulan s\'enrôle secrètement dans l\'armée impériale en se faisant passer pour un homme. Un film sur l\'honneur, le courage et l\'identité féminine.',miniSynopsis:'Une jeune femme se déguise en homme pour combattre à la place de son père âgé.'},
+{id:'frozen',studio:'disney',title:'La Reine des Neiges',year:2013,director:'Chris Buck & Jennifer Lee',duration:'1h 42min',genre:['animation','comedie','aventure','disney'],genreLabel:'Animation · Musical',classic:false,trailer:'TbQm5doF_Uc',synopsis:'Elsa, dotée de pouvoirs de glace, s\'exile dans la montagne. "Let It Go" devient l\'un des airs les plus chantés de l\'histoire du cinéma.',miniSynopsis:'Une princesse part à la recherche de sa sœur aux pouvoirs glaciaux.'},
+{id:'zootopia',studio:'disney',title:'Zootopia',year:2016,director:'Byron Howard & Rich Moore',duration:'1h 48min',genre:['animation','comedie','aventure','disney'],genreLabel:'Animation · Policier',classic:false,trailer:'jWM0ct-OLsM',synopsis:'Judy Hopps, première lapine policière, s\'associe à Nick Wilde. Une comédie policière brillante sur les préjugés et la discrimination.',miniSynopsis:'Une lapine policière et un renard escroc enquêtent sur une mystérieuse affaire.'},
+{id:'moana',studio:'disney',title:'Vaiana : La Légende du Bout du Monde',year:2016,director:'Ron Clements & John Musker',duration:'1h 43min',genre:['animation','aventure','disney'],genreLabel:'Animation · Aventure',classic:false,trailer:'LKFuXETZUsI',synopsis:'Vaiana part en mer avec le demi-dieu Maui. Une célébration sublime de la culture polynésienne.',miniSynopsis:'Une jeune insulaire part en mer pour sauver son île avec l\'aide du demi-dieu Maui.'},
+{id:'shrek',studio:'dreamworks',title:'Shrek',year:2001,director:'Andrew Adamson & Vicky Jenson',duration:'1h 30min',genre:['animation','comedie','aventure','dreamworks'],genreLabel:'Animation · Comédie',classic:false,trailer:'W37DlG1i61s',synopsis:'Shrek, ogre solitaire, doit délivrer la princesse Fiona. Une déconstruction hilarante des contes classiques.',miniSynopsis:'Un ogre grognon part sauver une princesse pour récupérer son marécage.'},
+{id:'kungfu',studio:'dreamworks',title:'Kung Fu Panda',year:2008,director:'Mark Osborne & John Stevenson',duration:'1h 32min',genre:['animation','comedie','aventure','dreamworks'],genreLabel:'Animation · Action',classic:false,trailer:'bhIZAnSPP9U',synopsis:'Po, panda maladroit, est désigné Guerrier Dragon par accident. Un film généreux sur la confiance en soi.',miniSynopsis:'Un panda maladroit est élu Guerrier Dragon et doit protéger son village.'},
+{id:'prince',studio:'dreamworks',title:'Le Prince d\'Égypte',year:1998,director:'Brenda Chapman & Steve Hickner',duration:'1h 39min',genre:['animation','aventure','drame','dreamworks'],genreLabel:'Animation · Épique',classic:true,trailer:'AAyQRbkBMpE',synopsis:'Moïse découvre ses origines hébraïques et affronte son frère Ramsès. Une fresque épique — le sommet artistique de DreamWorks.',miniSynopsis:'Moïse, prince d\'Égypte, découvre ses origines et affronte son frère Ramsès.'},
+{id:'httyd',studio:'dreamworks',title:'Dragons',year:2010,director:'Dean DeBlois & Chris Sanders',duration:'1h 38min',genre:['animation','aventure','comedie','dreamworks'],genreLabel:'Animation · Aventure',classic:false,trailer:'RfPDQyMqeF8',synopsis:'Harold, viking maladroit, soigne Krokmou, le dragon le plus redouté. Un film sur l\'amitié et le refus des préjugés.',miniSynopsis:'Un jeune viking se lie d\'amitié avec le dragon le plus redouté de son monde.'},
+{id:'madagascar',studio:'dreamworks',title:'Madagascar',year:2005,director:'Eric Darnell & Tom McGrath',duration:'1h 26min',genre:['animation','comedie','aventure','dreamworks'],genreLabel:'Animation · Comédie',classic:false,trailer:'5F9idkDCzeU',synopsis:'Quatre animaux du zoo de New York se retrouvent sur l\'île de Madagascar. Une comédie pétillante.',miniSynopsis:'Quatre animaux du zoo de New York se retrouvent perdus sur l\'île de Madagascar.'},
+{id:'spirit',studio:'dreamworks',title:'Spirit : L\'Étalon des Plaines',year:2002,director:'Kelly Asbury & Lorna Cook',duration:'1h 23min',genre:['animation','aventure','drame','dreamworks'],genreLabel:'Animation · Aventure',classic:false,trailer:'HfXOB3Zw6kM',synopsis:'Spirit, mustang sauvage, combat pour sa liberté à travers l\'Amérique du XIXe siècle avec la musique de Bryan Adams.',miniSynopsis:'Un mustang sauvage combat pour sa liberté dans les plaines de l\'Amérique sauvage.'},
+{id:'jaws',studio:'spielberg',title:'Les Dents de la Mer',year:1975,director:'Steven Spielberg',duration:'2h 04min',genre:['thriller','aventure','classique','spielberg'],genreLabel:'Thriller · Horreur',classic:true,trailer:'U1fu_sA7XhE',synopsis:'Un grand requin blanc sème la terreur sur Amity Island. Spielberg invente le blockbuster d\'été.',miniSynopsis:'Un grand requin blanc sème la terreur sur une plage balnéaire.'},
+{id:'indiana',studio:'spielberg',title:'Les Aventuriers de l\'Arche Perdue',year:1981,director:'Steven Spielberg',duration:'1h 55min',genre:['aventure','classique','spielberg'],genreLabel:'Aventure · Action',classic:true,trailer:'XkkZgnPcZgQ',synopsis:'Indiana Jones cherche l\'Arche d\'Alliance avant les nazis. Une course-poursuite trépidante qui réinvente le film d\'aventure.',miniSynopsis:'Un archéologue aventurier cherche l\'Arche d\'Alliance avant les nazis.'},
+{id:'et',studio:'spielberg',title:'E.T. l\'Extra-Terrestre',year:1982,director:'Steven Spielberg',duration:'1h 55min',genre:['sci-fi','comedie','classique','spielberg'],genreLabel:'Sci-Fi · Familial',classic:true,trailer:'qYAETtIIClk',synopsis:'Elliott recueille un extraterrestre oublié par son vaisseau. Une amitié extraordinaire — le film le plus personnel de Spielberg.',miniSynopsis:'Un enfant solitaire cache un extraterrestre et l\'aide à rentrer chez lui.'},
+{id:'jurassic',studio:'spielberg',title:'Jurassic Park',year:1993,director:'Steven Spielberg',duration:'2h 07min',genre:['sci-fi','aventure','thriller','spielberg'],genreLabel:'Sci-Fi · Aventure',classic:true,trailer:'QWBKEmWWL38',synopsis:'Des dinosaures recréés sèment la terreur. Spielberg révolutionne les effets visuels et crée les premières terreurs numériques du cinéma.',miniSynopsis:'Des dinosaures recréés par génie génétique sèment la terreur dans un parc.'},
+{id:'ryan',studio:'spielberg',title:'Il faut sauver le soldat Ryan',year:1998,director:'Steven Spielberg',duration:'2h 49min',genre:['drame','aventure','classique','spielberg'],genreLabel:'Drame · Guerre',classic:true,trailer:'9CiW_DgxCnQ',synopsis:'Après le débarquement, un capitaine part retrouver le soldat Ryan. La reconstitution de guerre la plus viscérale de l\'histoire du cinéma.',miniSynopsis:'Une escouade risque sa vie pour retrouver un soldat dont tous les frères sont morts.'},
+{id:'schindler',studio:'spielberg',title:'La Liste de Schindler',year:1993,director:'Steven Spielberg',duration:'3h 15min',genre:['drame','classique','spielberg'],genreLabel:'Drame · Histoire',classic:true,trailer:'gG22XNhtnoY',synopsis:'Oskar Schindler sauve plus de mille Juifs polonais. Chef-d\'œuvre filmé en noir et blanc avec une intensité bouleversante.',miniSynopsis:'Un industriel allemand sauve des centaines de Juifs pendant la Shoah.'},
+{id:'pulpfiction',studio:'tarantino',title:'Pulp Fiction',year:1994,director:'Quentin Tarantino',duration:'2h 34min',genre:['crime','comedie','classique','tarantino'],genreLabel:'Crime · Comédie noire',classic:true,trailer:'tGpTpVyI_OQ',synopsis:'Trois histoires entrelacées dans l\'univers criminel de Los Angeles. Palme d\'Or Cannes 1994.',miniSynopsis:'Trois histoires entrelacées dans les bas-fonds de Los Angeles.'},
+{id:'killbill',studio:'tarantino',title:'Kill Bill : Volume 1',year:2003,director:'Quentin Tarantino',duration:'1h 51min',genre:['thriller','crime','aventure','tarantino'],genreLabel:'Thriller · Action',classic:false,trailer:'KopWe0MX3E0',synopsis:'La Mariée revient à la vie pour se venger. Un hommage au cinéma de sabre japonais d\'une virtuosité éblouissante.',miniSynopsis:'Une ex-tueuse se réveille d\'un coma pour se venger de ceux qui l\'ont trahie.'},
+{id:'basterds',studio:'tarantino',title:'Inglourious Basterds',year:2009,director:'Quentin Tarantino',duration:'2h 33min',genre:['drame','crime','thriller','tarantino'],genreLabel:'Drame · Guerre revisitée',classic:false,trailer:'KnrRy6kSFF0',synopsis:'Deux plans distincts pour assassiner Hitler dans Paris occupé. Tarantino réécrit l\'Histoire avec humour noir et tension insoutenable.',miniSynopsis:'Deux groupes complotent pour assassiner Hitler dans Paris occupé.'},
+{id:'django',studio:'tarantino',title:'Django Unchained',year:2012,director:'Quentin Tarantino',duration:'2h 45min',genre:['drame','crime','aventure','tarantino'],genreLabel:'Western · Drame',classic:false,trailer:'eUdM9vrCbow',synopsis:'Django, esclave affranchi, s\'associe au Dr. Schultz pour libérer sa femme. Un western brutal et cathartique.',miniSynopsis:'Un esclave affranchi et un chasseur de primes traquent les hommes qui retiennent sa femme.'},
+{id:'hateful8',studio:'tarantino',title:'Les Huit Salopards',year:2015,director:'Quentin Tarantino',duration:'2h 47min',genre:['thriller','crime','tarantino'],genreLabel:'Thriller · Western',classic:false,trailer:'N3oBZ97mGn0',synopsis:'Huit étrangers bloqués dans une auberge enneigée se méfient tous les uns des autres. Un huis-clos paranoïaque et explosif.',miniSynopsis:'Huit étrangers bloqués dans une auberge enneigée se méfient tous les uns des autres.'},
+{id:'amelie',studio:'france',title:'Le Fabuleux Destin d\'Amélie Poulain',year:2001,director:'Jean-Pierre Jeunet',duration:'2h 02min',genre:['comedie','drame','france'],genreLabel:'Comédie · Romance',classic:false,trailer:'HpQZDpqM3Sc',synopsis:'Amélie Poulain décide d\'œuvrer pour le bonheur des autres dans un Paris féerique. Une ode à la fantaisie et au romantisme discret.',miniSynopsis:'Une jeune femme espiègle décide secrètement de faire le bonheur des autres.'},
+{id:'azur',studio:'france',title:'Azur et Asmar',year:2006,director:'Michel Ocelot',duration:'1h 39min',genre:['animation','aventure','france'],genreLabel:'Animation · Conte',classic:false,trailer:'F_LuFEuBWS0',synopsis:'Azur et Asmar partent chacun à la recherche de la Fée des Djinns. Michel Ocelot livre une œuvre d\'une beauté visuelle éblouissante inspirée des miniatures islamiques.',miniSynopsis:'Deux frères de lait rivaux partent en quête de la légendaire Fée des Djinns.'},
+{id:'godfather',studio:null,title:'Le Parrain',year:1972,director:'Francis Ford Coppola',duration:'2h 55min',genre:['drame','crime','classique'],genreLabel:'Crime · Drame',classic:true,trailer:'sY1S34973zA',synopsis:'Le patriarche Corleone transfère son empire à son fils réticent. Ce chef-d\'œuvre de Coppola explore la corruption du pouvoir.',miniSynopsis:'Un chef mafieux lègue son empire à son fils dans une fresque criminelle épique.'},
+{id:'psycho',studio:null,title:'Psychose',year:1960,director:'Alfred Hitchcock',duration:'1h 49min',genre:['thriller','classique'],genreLabel:'Thriller · Horreur',classic:true,trailer:'zIwWszGOtlo',synopsis:'Marion Crane s\'arrête dans le motel isolé de Norman Bates. Hitchcock redéfinit le thriller et crée la figure de l\'anti-héros torturé.',miniSynopsis:'Une fugitive disparaît dans un motel tenu par un étrange jeune homme.'},
+{id:'odyssey',studio:null,title:'2001 : L\'Odyssée de l\'Espace',year:1968,director:'Stanley Kubrick',duration:'2h 29min',genre:['sci-fi','classique','aventure'],genreLabel:'Sci-Fi · Aventure',classic:true,trailer:'oR_e9y-bka0',synopsis:'De la préhistoire à l\'infini, une odyssée philosophique. Kubrick pose la question fondamentale : qu\'est-ce que l\'humanité face à l\'univers ?',miniSynopsis:'Une exploration philosophique de l\'humanité, de ses origines à l\'infini.'},
+{id:'casablanca',studio:null,title:'Casablanca',year:1942,director:'Michael Curtiz',duration:'1h 42min',genre:['drame','classique'],genreLabel:'Drame · Romance',classic:true,trailer:'3GIUHnPL5dU',synopsis:'Rick Blaine tient un café à Casablanca. Un choix déchirant entre amour et devoir. Monument romantique du cinéma hollywoodien.',miniSynopsis:'Un amour impossible au cœur de la Seconde Guerre mondiale à Casablanca.'},
+{id:'inception',studio:null,title:'Inception',year:2010,director:'Christopher Nolan',duration:'2h 28min',genre:['sci-fi','thriller'],genreLabel:'Sci-Fi · Thriller',classic:false,trailer:'YoHD9XEInc0',synopsis:'Dom Cobb, voleur de rêves, doit planter une idée dans l\'esprit d\'une cible. Un thriller vertigineux aux architectures mentales labyrinthiques.',miniSynopsis:'Un voleur s\'infiltre dans les rêves pour y planter une idée.'},
+{id:'darkknight',studio:null,title:'The Dark Knight',year:2008,director:'Christopher Nolan',duration:'2h 32min',genre:['thriller','crime','drame'],genreLabel:'Thriller · Action',classic:false,trailer:'EXeTwQWrcwY',synopsis:'Batman affronte le Joker. Heath Ledger incarne le méchant le plus mémorable du cinéma contemporain.',miniSynopsis:'Batman affronte le Joker dans une guerre totale pour l\'âme de Gotham.'},
+{id:'interstellar',studio:null,title:'Interstellar',year:2014,director:'Christopher Nolan',duration:'2h 49min',genre:['sci-fi','drame','aventure'],genreLabel:'Sci-Fi · Drame',classic:false,trailer:'zSWdZVtXT7E',synopsis:'Des astronautes traversent un trou de ver en quête d\'une planète habitable. Un voyage épique explorant l\'amour filial et l\'espace-temps.',miniSynopsis:'Des astronautes explorent des galaxies lointaines pour sauver l\'humanité.'},
+{id:'parasite',studio:null,title:'Parasite',year:2019,director:'Bong Joon-ho',duration:'2h 12min',genre:['thriller','drame','comedie'],genreLabel:'Thriller · Comédie noire',classic:false,trailer:'5xH0HfJHsaY',synopsis:'La famille Kim s\'infiltre dans la vie de la famille Park. Première Palme d\'Or coréenne, une dissection des inégalités de classe.',miniSynopsis:'Une famille pauvre s\'infiltre subtilement dans la vie d\'une famille riche.'},
+{id:'goodfellas',studio:null,title:'Les Affranchis',year:1990,director:'Martin Scorsese',duration:'2h 25min',genre:['crime','drame','classique'],genreLabel:'Crime · Drame',classic:true,trailer:'qo5jnBJDxaY',synopsis:'L\'ascension et la chute d\'Henry Hill dans la mafia. Chef-d\'œuvre sublimé par Ray Liotta, De Niro et Joe Pesci.',miniSynopsis:'L\'ascension et la chute d\'un gangster dans la mafia new-yorkaise.'},
+{id:'matrix',studio:null,title:'Matrix',year:1999,director:'Lana & Lilly Wachowski',duration:'2h 16min',genre:['sci-fi','thriller','aventure'],genreLabel:'Sci-Fi · Action',classic:false,trailer:'m8e-FF8MsqU',synopsis:'Neo découvre que le monde n\'est qu\'une simulation. Une révolution du cinéma d\'action qui a redéfini l\'esthétique de la science-fiction.',miniSynopsis:'Un hacker découvre que la réalité n\'est qu\'une simulation informatique.'},
+{id:'bladerunner',studio:null,title:'Blade Runner 2049',year:2017,director:'Denis Villeneuve',duration:'2h 44min',genre:['sci-fi','thriller','drame'],genreLabel:'Sci-Fi · Neo-noir',classic:false,trailer:'gD6zjby9_xc',synopsis:'Un blade runner découvre un secret enfoui. Villeneuve signe un poème visuel sur l\'identité et la mémoire.',miniSynopsis:'Un blade runner découvre un secret qui pourrait changer le monde.'},
+{id:'alien',studio:null,title:'Alien',year:1979,director:'Ridley Scott',duration:'1h 57min',genre:['sci-fi','thriller','classique'],genreLabel:'Sci-Fi · Horreur',classic:true,trailer:'LjLamj-b0I8',synopsis:'L\'équipage du Nostromo est traqué par une créature parasite. Ridley Scott définit les codes du film de science-fiction horrifique.',miniSynopsis:'L\'équipage d\'un vaisseau spatial est traqué par une créature extraterrestre.'},
+{id:'amadeus',studio:null,title:'Amadeus',year:1984,director:'Miloš Forman',duration:'2h 40min',genre:['drame','classique'],genreLabel:'Drame · Biopic',classic:true,trailer:'YSET1fKTqK4',synopsis:'Salieri raconte sa rivalité avec Mozart. Huit Oscars dont Meilleur Film. Une méditation sombre sur le talent et la grâce divine.',miniSynopsis:'Un compositeur jaloux raconte sa rivalité avec le génie Mozart.'},
+{id:'everywhere',studio:null,title:'Everything Everywhere All At Once',year:2022,director:'The Daniels',duration:'2h 19min',genre:['sci-fi','comedie','drame'],genreLabel:'Sci-Fi · Comédie',classic:false,trailer:'wxN1T1uxQ2g',synopsis:'Evelyn Wang doit explorer des univers parallèles pour sauver le monde. Oscar du meilleur film 2023.',miniSynopsis:'Une lavandière doit traverser des multivers pour sauver l\'humanité.'},
+{id:'lotr',studio:null,title:'Le Seigneur des Anneaux : Le Retour du Roi',year:2003,director:'Peter Jackson',duration:'3h 21min',genre:['aventure','classique'],genreLabel:'Aventure · Fantasy',classic:true,trailer:'r5X-hFf6Rxw',synopsis:'L\'ultime combat pour la Terre du Milieu. 11 Oscars dont Meilleur Film — la plus grande épopée du cinéma fantastique.',miniSynopsis:'La bataille finale pour sauver la Terre du Milieu du seigneur des ténèbres.'},
+{id:'fightclub',studio:null,title:'Fight Club',year:1999,director:'David Fincher',duration:'2h 19min',genre:['thriller','drame'],genreLabel:'Thriller · Drame',classic:false,trailer:'SUXWAEX2jlg',synopsis:'Un cadre insomniaque et Tyler Durden fondent un club de combat qui devient un mouvement anarchiste. Fincher livre un film subversif.',miniSynopsis:'Un homme sans repères fonde un club de combat qui devient une révolution souterraine.'},
+];
+
+const seen=new Set(),FILMS=MOVIES.filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;});
+let communityRatings={};
+let currentMovie=null,selectedRating=null,trailerVisible=false,currentFilter='all',searchQuery='';
+
+// Charger les notes au démarrage
+dbGetRatings().then(r=>{communityRatings=r;buildGrid();});
+
+function updateStats(){
+  const v=Object.values(communityRatings).reduce((s,r)=>s+r.count,0);
+  document.getElementById('statVotes').textContent=v;
+  let best=null,bs=0;
+  Object.entries(communityRatings).forEach(([id,r])=>{if(r.count>=1&&r.average>bs){bs=r.average;const m=FILMS.find(x=>x.id===id);best=m?m.title:null;}});
+  document.getElementById('statBest').textContent=best?bs+' — '+best.split(':')[0].trim().substring(0,12):'—';
+}
+
+function buildGrid(){
+  const grid=document.getElementById('moviesGrid');grid.innerHTML='';
+  const q=searchQuery.toLowerCase();let n=0;
+  FILMS.forEach(m=>{
+    const sm=currentFilter==='all'||m.genre.includes(currentFilter)||(m.studio&&m.studio===currentFilter);
+    if(!sm)return;
+    if(q&&!(m.title.toLowerCase().includes(q)||m.director.toLowerCase().includes(q)||m.genre.some(g=>g.includes(q))||String(m.year).includes(q)||(m.studio&&m.studio.includes(q))))return;
+    n++;
+    const r=communityRatings[m.id],avg=r?r.average:null;
+    const card=document.createElement('div');
+    card.className='movie-card';card.style.animationDelay=(n*.03)+'s';
+    const imgId='ci_'+m.id,phId='ph_'+m.id;
+    card.innerHTML=`<div class="card-poster">
+      <div class="poster-ph" id="${phId}"><div class="poster-ph-shimmer"></div><div class="poster-ph-inner"><svg class="ph-icon" width="28" height="28" viewBox="0 0 24 24" fill="var(--gold)"><path d="M18 4H6C4.9 4 4 4.9 4 6v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM6 6h12v8l-3.5-3.5-2.5 2.5L9.5 10.5 6 14V6z"/></svg><div class="ph-title">${m.title}</div><div class="ph-year">${m.year}</div></div></div>
+      <img id="${imgId}" src="" alt="${m.title}" loading="lazy"/>
+      <div class="card-overlay"><button class="card-play-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="#080810"><path d="M8 5v14l11-7z"/></svg></button><p class="card-mini-synopsis">${m.miniSynopsis}</p></div>
+      ${m.classic?'<span class="badge-classic">Classique</span>':''}
+      <span class="badge-genre">${m.genre[0]}</span>
+      ${m.studio?`<span class="badge-studio ${m.studio}">${SL[m.studio]}</span>`:''}
+    </div>
+    <div class="card-info">
+      <h3 class="card-title">${m.title}</h3>
+      <p class="card-meta">${m.year} · ${m.director}</p>
+      <div class="card-rating"><div class="rating-stars-display">${dots(avg)}</div>${avg?`<span class="rating-score">${avg}</span><span class="rating-text">/ 10 · ${r.count}v</span>`:'<span class="rating-text">Pas encore noté</span>'}</div>
+    </div>`;
+    card.addEventListener('click',()=>openModal(m));
+    grid.appendChild(card);
+    const imgEl=document.getElementById(imgId);
+    const ph=document.getElementById(phId)?.querySelector('.poster-ph-inner');
+    loadWithFallback(imgEl,ph,m.id);
+  });
+  if(n===0)grid.innerHTML='<div class="no-results">Aucun film trouvé.</div>';
+  document.getElementById('sectionLabel').textContent=`${n} film${n>1?'s':''} affiché${n>1?'s':''}`;
+  document.getElementById('statTotal').textContent=n;
+  updateStats();
+}
+
+function dots(avg){let h='';for(let i=1;i<=10;i++)h+=`<span class="star-dot ${avg&&i<=Math.round(avg)?'filled':''}"></span>`;return h;}
+
+function openModal(m){
+  currentMovie=m;selectedRating=null;trailerVisible=false;
+  document.getElementById('mpfTitle').textContent=m.title;
+  document.getElementById('modalPhInner').classList.remove('show');
+  const img=document.getElementById('modalPoster');
+  img.className='';img.src='';
+  loadWithFallback(img,document.getElementById('modalPhInner'),m.id);
+  document.getElementById('modalGenre').textContent=m.genreLabel.toUpperCase();
+  const st=document.getElementById('modalStudioTag');
+  if(m.studio){st.style.display='inline-block';st.className='modal-studio-tag '+m.studio;st.textContent=SL[m.studio];}else{st.style.display='none';}
+  document.getElementById('modalTitle').textContent=m.title;
+  document.getElementById('modalMeta').textContent=`${m.year}  ·  ${m.director}  ·  ${m.duration}`;
+  document.getElementById('modalSynopsis').textContent=m.synopsis;
+  document.getElementById('trailerEmbed').classList.remove('visible');
+  document.getElementById('trailerFrame').src='';
+  document.getElementById('trailerToggle').innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Voir la bande-annonce';
+  const r=communityRatings[m.id];
+  document.getElementById('bigScore').textContent=r?r.average:'—';
+  document.getElementById('voteCount').textContent=r?`${r.count} vote${r.count>1?'s':''} de la communauté`:'Aucun vote pour l\'instant';
+  document.getElementById('noDbMsg').textContent=DB_READY?'':'(Notes désactivées — configurer Supabase dans le code)';
+  const wrap=document.getElementById('ratingButtons');wrap.innerHTML='';
+  for(let i=1;i<=10;i++){const b=document.createElement('button');b.className='rate-btn';b.textContent=i;b.dataset.val=i;b.addEventListener('click',()=>selectRating(i));wrap.appendChild(b);}
+  document.getElementById('ratingConfirm').classList.remove('show');
+  document.getElementById('submitRating').classList.remove('ready');
+  document.getElementById('modalBackdrop').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function selectRating(val){selectedRating=val;document.querySelectorAll('.rate-btn').forEach(b=>b.classList.toggle('selected',+b.dataset.val===val));document.getElementById('submitRating').classList.add('ready');}
+function closeModal(){document.getElementById('modalBackdrop').classList.remove('open');document.getElementById('trailerFrame').src='';document.body.style.overflow='';currentMovie=null;}
+
+document.getElementById('submitRating').addEventListener('click',async()=>{
+  if(!currentMovie||!selectedRating)return;
+  const btn=document.getElementById('submitRating');btn.textContent='…';btn.disabled=true;
+  const result=await dbUpsertRating(currentMovie.id,selectedRating);
+  if(result){
+    communityRatings[currentMovie.id]=result;
+    document.getElementById('bigScore').textContent=result.average;
+    document.getElementById('voteCount').textContent=`${result.count} vote${result.count>1?'s':''} de la communauté`;
+    buildGrid();
+    document.getElementById('ratingConfirm').classList.add('show');
+    btn.classList.remove('ready');
+  } else {
+    btn.textContent='Erreur — Réessaie';
+    setTimeout(()=>{btn.textContent='Valider ma note';btn.disabled=false;},2000);
+    return;
+  }
+  btn.textContent='Valider ma note';btn.disabled=false;
+});
+
+document.getElementById('trailerToggle').addEventListener('click',()=>{
+  trailerVisible=!trailerVisible;const embed=document.getElementById('trailerEmbed'),frame=document.getElementById('trailerFrame'),btn=document.getElementById('trailerToggle');
+  if(trailerVisible){frame.src=`https://www.youtube.com/embed/${currentMovie.trailer}?autoplay=1&rel=0`;embed.classList.add('visible');btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> Masquer';}
+  else{frame.src='';embed.classList.remove('visible');btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Voir la bande-annonce';}
+});
+document.getElementById('modalClose').addEventListener('click',closeModal);
+document.getElementById('modalBackdrop').addEventListener('click',e=>{if(e.target===document.getElementById('modalBackdrop'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+document.querySelectorAll('.filter-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentFilter=btn.dataset.filter;buildGrid();});});
+document.getElementById('searchInput').addEventListener('input',function(){searchQuery=this.value.trim();buildGrid();});
+</script>
+</body>
+</html>
